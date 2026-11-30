@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Answer checker for the steganography challenge.
+# This file does not hold the answer. SALT and WANT are a one-way scrypt hash
+# of "<image name>:<password>", so reading this file reveals neither one.
+set -Eeuo pipefail
+
+SALT="0e1f6bb7c92fe866a989b3de3626d639"
+WANT="ddd63bc551c3d70e2d74f1054c84d634e2c5fc488d4daf51fe97737e9acc137c"
+DIR="/home/student"
+
+fail() {
+  echo -e "\033[0;31mINCORRECT\033[0m: No embedded file found."
+  exit 1
+}
+
+if [[ $# -ge 1 ]]; then
+  pw="$1"
+else
+  read -r -p "Enter the password you used to hide your reply: " pw || true
+fi
+[[ -n "${pw:-}" ]] || fail
+
+shopt -s nullglob
+for f in "$DIR"/*.jpg; do
+  out="$(/usr/bin/steghide info "$f" -p "$pw" 2>&1 || true)"
+  if grep -qi "embedded file" <<<"$out"; then
+    got="$(CANDIDATE="$(basename "$f"):$pw" SALT="$SALT" python3 -c '
+import hashlib, os
+print(hashlib.scrypt(os.environ["CANDIDATE"].encode(),
+                     salt=bytes.fromhex(os.environ["SALT"]),
+                     n=2**14, r=8, p=1, dklen=32).hex())')"
+    if [[ "$got" == "$WANT" ]]; then
+      echo -e "\033[0;32mCORRECT\033[0m: Message encoded successfully. You win!"
+      exit 0
+    fi
+  fi
+done
+fail

@@ -79,7 +79,7 @@ Finally, write a `steghide` command to embed your reply message into the specifi
 
 ### Step 3: Checking Your Solution
 
-Once you think you have it, run the command `check-answer` to verify your solution.
+Once you think you have it, run the command `check-answer` to verify your solution. It asks for the password you used to hide your reply. Type the password and press Enter.
 
 If it outputs:
 - `INCORRECT: No embedded file found.`, then your secret message couldn't be found! 
